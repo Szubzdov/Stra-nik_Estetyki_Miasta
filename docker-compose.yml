@@ -1,0 +1,47 @@
+services:
+  nextjs:
+    build:
+      context: ./nextapp
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      # Python service — nazwa serwisu = hostname w sieci Docker
+      PYTHON_SERVICE_URL: http://python:8000
+      NEXTAUTH_SECRET: hexateam-secret-minimum-32-characters-ok
+      NEXTAUTH_URL: http://localhost:3000
+      NODE_ENV: production
+    volumes:
+      # Współdzielony katalog uploadu — Next.js zapisuje, Python czyta
+      - uploads:/app/public/videos/uploads
+      # Baza JSON — dane przeżywają restarty kontenera
+      - dbdata:/app/data
+    depends_on:
+      python:
+        condition: service_healthy
+    restart: unless-stopped
+
+  python:
+    build:
+      context: ./python-service
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      ENGINE_BASE_URL: ${ENGINE_BASE_URL:-http://engine.kin.tu.kielce.pl:32597/v1}
+      ENGINE_API_KEY: ${ENGINE_API_KEY:-sk-S8PizhWt5yZepo2t3ah7pg}
+      ENGINE_MODEL: ${ENGINE_MODEL:-gemma4:small}
+    volumes:
+      # Ten sam named volume — Python dostaje /app/public/videos/uploads/<plik>
+      - uploads:/app/public/videos/uploads
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+volumes:
+  uploads:
+  dbdata:

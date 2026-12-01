@@ -1,0 +1,374 @@
+info:
+  title: Straznik Miasta API | HexaTeam
+  version: 1.0.0
+  description: Krotka specyfikacja endpointow Next.js i serwisu Python.
+
+servers:
+  - url: http://localhost:3000
+    description: Next.js
+  - url: http://localhost:8000
+    description: Python AI service
+
+tags:
+  - name: Docs
+  - name: Upload
+  - name: Reports
+  - name: AI Service
+
+paths:
+  /docs/openapi.yaml:
+    get:
+      tags: [Docs]
+      summary: Pobierz plik OpenAPI
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Plik YAML
+          content:
+            application/yaml:
+              schema:
+                type: string
+
+  /api/upload:
+    post:
+      tags: [Upload]
+      summary: Dodaj nagranie do analizy
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [video, locationId, sourceMode]
+              properties:
+                video:
+                  type: string
+                  format: binary
+                locationId:
+                  type: string
+                sourceMode:
+                  type: string
+                  enum: [upload, camera]
+      responses:
+        '201':
+          description: Zgloszenie przyjete
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadResponse'
+        '400':
+          description: Bledne dane
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Nieobslugiwany plik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Blad serwera
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/reports:
+    get:
+      tags: [Reports]
+      summary: Lista zgloszen
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Lista raportow
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reports:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/EnrichedReport'
+
+  /api/reports/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Reports]
+      summary: Szczegoly zgloszenia
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Raport
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  report:
+                    $ref: '#/components/schemas/EnrichedReport'
+        '404':
+          description: Nie znaleziono
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    patch:
+      tags: [Reports]
+      summary: Aktualizuj raport lub analize
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchReportRequest'
+      responses:
+        '200':
+          description: Zaktualizowany raport
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  report:
+                    $ref: '#/components/schemas/EnrichedReport'
+        '404':
+          description: Nie znaleziono
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags: [Reports]
+      summary: Usun zgloszenie
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Usunieto
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+        '404':
+          description: Nie znaleziono
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /health:
+    get:
+      tags: [AI Service]
+      summary: Healthcheck serwisu Python
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+
+  /analyze-video:
+    post:
+      tags: [AI Service]
+      summary: Analiza wideo po stronie Python
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filePath]
+              properties:
+                filePath:
+                  type: string
+      responses:
+        '200':
+          description: Wynik analizy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PythonAnalysisResponse'
+        '404':
+          description: Plik nie istnieje
+        '422':
+          description: Nie mozna otworzyc pliku
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: auth-role
+
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+
+    VideoReport:
+      type: object
+      properties:
+        id:
+          type: string
+        videoUrl:
+          type: string
+        originalFileName:
+          type: string
+        uploadedAt:
+          type: string
+          format: date-time
+        locationId:
+          type: string
+        status:
+          type: string
+        processingStatus:
+          type: string
+        aiAnalysisId:
+          type: string
+          nullable: true
+
+    IncidentAnalysis:
+      type: object
+      properties:
+        id:
+          type: string
+        reportId:
+          type: string
+        incidentType:
+          type: string
+        priority:
+          type: string
+        confidence:
+          type: integer
+        description:
+          type: string
+        detectedObjects:
+          type: array
+          items:
+            type: string
+        recommendedActions:
+          type: array
+          items:
+            type: string
+        requiresServices:
+          type: boolean
+        framesAnalyzed:
+          type: integer
+
+    EnrichedReport:
+      allOf:
+        - $ref: '#/components/schemas/VideoReport'
+        - type: object
+          properties:
+            analysis:
+              $ref: '#/components/schemas/IncidentAnalysis'
+              nullable: true
+
+    UploadResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        videoId:
+          type: string
+        fileName:
+          type: string
+        filePath:
+          type: string
+        cameraName:
+          type: string
+        analysis:
+          $ref: '#/components/schemas/IncidentAnalysis'
+          nullable: true
+        analysisError:
+          type: string
+          nullable: true
+        reportId:
+          type: string
+        report:
+          $ref: '#/components/schemas/VideoReport'
+
+    PatchReportRequest:
+      type: object
+      properties:
+        status:
+          type: string
+        analysis:
+          type: object
+          properties:
+            incidentType:
+              type: string
+            priority:
+              type: string
+            description:
+              type: string
+            suspectedOffense:
+              type: boolean
+            healthRisk:
+              type: boolean
+            requiresServices:
+              type: boolean
+            eventStartTime:
+              type: integer
+            eventEndTime:
+              type: integer
+              nullable: true
+            detectedObjects:
+              type: array
+              items:
+                type: string
+            recommendedActions:
+              type: array
+              items:
+                type: string
+
+    PythonAnalysisResponse:
+      type: object
+      properties:
+        detected:
+          type: boolean
+        frames_analyzed:
+          type: integer
+        frame_number:
+          type: integer
+          nullable: true
+        typ_incydentu:
+          type: string
+        priorytet:
+          type: string
+        confidence_score:
+          type: number
+        opis:
+          type: string
+        wykryte_elementy:
+          type: array
+          items:
+            type: string
+        rekomendowane_dzialania:
+          type: string
+        sluzby:
+          type: array
+          items:
+            type: string

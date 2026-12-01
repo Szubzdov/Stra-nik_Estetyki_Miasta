@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Leaflet CSS — lokalnie z node_modules, omija CSP */
+@import 'leaflet/dist/leaflet.css';
+
+/* Izolacja stacking context mapy — markery Leaflet (z-index 400-1000)
+   nie mogą wychodzić ponad modaly aplikacji.
+   Kontener mapy tworzy własny stacking context przez isolation: isolate,
+   co zamyka wszystkie child z-indexy wewnątrz. */
+.map-container {
+  isolation: isolate;
+  position: relative;
+  z-index: 0;
+}
+
+/* Modaly aplikacji — powyżej wszystkiego włącznie z Leaflet */
+.modal-overlay {
+  z-index: 9000;
+}
+.modal-critical {
+  z-index: 9100;
+}
+
+@layer base {
+  /* Dark theme jako domyślny — aplikacja zawsze działa w trybie ciemnym,
+     bez obsługi prefers-color-scheme */
+  :root {
+    --bg-primary: #0d0f1a;
+    --bg-secondary: #12141f;
+    --bg-card: #1a1d2e;
+    --bg-elevated: #1e2035;
+    --border-subtle: rgba(255, 255, 255, 0.063);
+    --text-primary: #ffffff;
+    --text-secondary: rgba(255, 255, 255, 0.6);
+    --text-muted: rgba(255, 255, 255, 0.4);
+  }
+
+  html {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+  }
+
+  body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Ciemny scrollbar spójny z motywem */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.15);
+    border-radius: 3px;
+  }
+}
+
+@layer utilities {
+  .text-secondary {
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  .text-muted {
+    color: rgba(255, 255, 255, 0.4);
+  }
+
+  .border-subtle {
+    border-color: rgba(255, 255, 255, 0.063);
+  }
+
+  /* Karta ze szklanym efektem — używana w wielu komponentach dashboardu */
+  .glass-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+  }
+}

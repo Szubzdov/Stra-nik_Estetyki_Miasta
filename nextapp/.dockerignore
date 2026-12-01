@@ -1,0 +1,11 @@
+node_modules
+.next
+.env.local
+.env*.local
+public/videos/uploads/*
+!public/videos/uploads/.gitkeep
+Dockerfile
+.dockerignore
+*.md
+.git
+.gitignore
