@@ -52,7 +52,7 @@ Instrukcja uruchomienia bez Dockera i pełna dokumentacja techniczna: [docs/READ
 
 | Osoba | GitHub |
 |---|---|
-| Bartek Ślusarczyk | [@login]([https://github.com/login](https://github.com/rtekdev/)) |
-| Maciek Michalczyk | [@login]([https://github.com/login](https://github.com/MaciejMi)) |
-| Szymon Rak | [@login]([https://github.com/login](https://github.com/SzymekPy)) |
+| Bartek Ślusarczyk | [rtekdev](https://github.com/rtekdev/) |
+| Maciek Michalczyk | [MaciejMi](https://github.com/MaciejMi) |
+| Szymon Rak | [SzymekPy](https://github.com/SzymekPy) |
 
